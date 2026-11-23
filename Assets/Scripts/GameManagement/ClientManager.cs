@@ -1,15 +1,40 @@
 using UnityEngine;
 using System.Collections.Generic;
+using System;
 
 public class ClientManager : MonoBehaviour
 {
     public List<GameObject> clientPrefabs;
     public List<double> clientSpawnChances;
-    [SerializeField] private Vector3 clientsSpawnCoordinates;
+    [NonSerialized] public List<double> currentClientSpawnChances;
+
+    [SerializeField] private GameObject managerClientPrefab;
+    private bool managerSpawnedToday = true;
+
+    [SerializeField] public Vector3 clientsSpawnCoordinates;
+    [SerializeField] private int summonedClients;
+
+    private void Start() => GameManager.singleton.nextDay += () => managerSpawnedToday = false;
+
     public Client GetClient()
     {
-        Client newClient = Instantiate(clientPrefabs.Randomize(clientSpawnChances)).GetComponent<Client>();
+        if (!managerSpawnedToday)
+        {
+            managerSpawnedToday = true;
+            return SpawnClient(managerClientPrefab);
+        }
+        if (summonedClients > 4)
+            return SpawnClient(clientPrefabs.Randomize(clientSpawnChances));
+        else
+            return SpawnClient(clientPrefabs[0]);
+
+    }
+
+    private Client SpawnClient(GameObject selectedPrefab)
+    {
+        Client newClient = Instantiate(selectedPrefab).GetComponent<Client>();
         newClient.transform.position = clientsSpawnCoordinates;
+        summonedClients++;
         return newClient;
     }
 }

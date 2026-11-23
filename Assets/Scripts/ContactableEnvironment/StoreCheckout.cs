@@ -1,10 +1,11 @@
 using UnityEngine;
 using DG.Tweening;
+using System.Collections.Generic;
 using System.Collections;
 using System;
 using TMPro;
 
-public class StoreCheckout : MonoBehaviour
+public class StoreCheckout : MonoBehaviour, IBarcodeReader
 {
     [Header("Baskets")]
     [SerializeField] private GameObject basketVisualizationPrefab;
@@ -12,22 +13,43 @@ public class StoreCheckout : MonoBehaviour
     [SerializeField] private Vector2 maxBasketPosition;
     [SerializeField] private float basketZRotationDiapason;
 
+    private DefaultClient servicedClient;
     private BasketVisualization currentBasket;
 
-    [Header("Products list")]
+    [Header("Cash register")]
     [SerializeField] private GameObject cashRegister;
+
+    [Header("Products list")]
     [SerializeField] private RectTransform registerLogList;
     [SerializeField] private GameObject listLogPrefab;
     [SerializeField] private float logsDistance;
     private Basket productListBacket = new Basket(0);
 
+    [Header("Payment")]
+    [SerializeField] private GameObject paymentAwaitScreen;
+    [SerializeField] private TextMeshProUGUI purchaseSumText;
+    public bool awaitPayment;
+    [SerializeField] private Vector2 minPaymentPos;
+    [SerializeField] private Vector2 maxPaymentPos;
+    private List<GameObject> currentPaymentMethods = new();
+
+    [Header("Errors")]
+    [SerializeField] private TextMeshProUGUI errorsText;
+    [SerializeField] private float errorsLifetime;
+    private Coroutine currentLog;
+
     [Header("Zoom")]
+    [SerializeField] private GameObject queueBar;
     [SerializeField] private float zoomSpeed;
     [SerializeField] private float zoomPower;
     [SerializeField] private Vector2 zoomCoordinates;
     private bool zoomed;
 
-    private void Start() => ActivateProductList(false);
+    private void Start()
+    {
+        cashRegister.SetActive(false);
+        ClearProductList();
+    }
 
     private void OnMouseDown()
     {
@@ -36,10 +58,11 @@ public class StoreCheckout : MonoBehaviour
             Vector3 currCameraPos = Camera.main.transform.position;
             float currZoom = Camera.main.orthographicSize;
             Camera.main.DOOrthoSize(zoomPower, zoomSpeed);
-            Camera.main.transform.DOMove(new Vector3(zoomCoordinates.x, zoomCoordinates.y, currCameraPos.z), zoomSpeed);
+            Camera.main.transform.DOMove(new Vector3(zoomCoordinates.x, zoomCoordinates.y, currCameraPos.z), zoomSpeed).OnComplete(() => queueBar.SetActive(true));
             zoomed = true;
             ExitMultitaskButton.instance.AddAction(() =>
             {
+                queueBar.SetActive(false);
                 Camera.main.DOOrthoSize(currZoom, zoomSpeed);
                 Camera.main.transform.DOMove(currCameraPos, zoomSpeed);
                 zoomed = false;
@@ -47,34 +70,70 @@ public class StoreCheckout : MonoBehaviour
         }
     }
 
+    public void SetClient(DefaultClient client)
+    {
+        servicedClient = client;
+        AddBasket(client.basket);
+    }
     public void AddBasket(Basket basket)
     {
         if (currentBasket != null) throw new Exception("basket already setted");
-        GameManager.singleton.currentClientBasket = basket;
         GameObject visualization = Instantiate(basketVisualizationPrefab, transform);
         visualization.transform.localPosition = new Vector3(UnityEngine.Random.Range(minBasketPosition.x, maxBasketPosition.x), UnityEngine.Random.Range(minBasketPosition.y, maxBasketPosition.y), transform.position.z);
         visualization.transform.rotation = Quaternion.Euler(0, 0, UnityEngine.Random.Range(-basketZRotationDiapason, basketZRotationDiapason));
         currentBasket = visualization.GetComponent<BasketVisualization>();
         currentBasket.Set(basket, this);
-        ActivateProductList(true);
+        cashRegister.SetActive(true);
     }
 
     public void ConfirmPurchase()
     {
-        if (currentBasket.basket.ProductCount == 0) return;
-        ActivateProductList(false);
-        GameManager.singleton.PurchaseConfirmed(productListBacket);
-        productListBacket.Clear();
-        Destroy(currentBasket.gameObject);
+        if (awaitPayment)
+        {
+            LogMessage("ожидание оплаты", Color.red, errorsLifetime);
+            return;
+        }
+        if (productListBacket.ProductCount == 0) return;
+        awaitPayment = true;
+        ClearProductList();
+
+        paymentAwaitScreen.SetActive(true);
+        servicedClient.GetPayment(productListBacket.Price);
+       
+        purchaseSumText.text = productListBacket.Price.ToString() + " тенге";
     }
 
-    private void ActivateProductList(bool activate)
+    public void ThrowPaymentMethod(params GameObject[] methods)
+    {
+        foreach (GameObject method in methods)
+        {
+            method.transform.DOMove(transform.TransformPoint(new Vector3(UnityEngine.Random.Range(minPaymentPos.x, maxPaymentPos.x), UnityEngine.Random.Range(minPaymentPos.y, maxPaymentPos.y), 0)), 0.1f);
+            currentPaymentMethods.Add(method);
+        }
+    }
+
+    public void ApplyPayment()
+    {
+        if (!awaitPayment) return;
+        awaitPayment = false;
+        paymentAwaitScreen.SetActive(false);
+        GameManager.singleton.PurchaseConfirmed(productListBacket, servicedClient.basket);
+        productListBacket.Clear();
+
+        foreach (GameObject method in currentPaymentMethods)
+            Destroy(method);
+        currentPaymentMethods.Clear();
+
+        Destroy(currentBasket.gameObject);
+        cashRegister.SetActive(false);
+    }
+
+    private void ClearProductList()
     {
         foreach (Transform child in registerLogList)
             Destroy(child.gameObject);
-        cashRegister.SetActive(activate);
     }
-    public void RegisterPurchasingProduct(Product product)
+    public void Read(Product product)
     {
         productListBacket.AddProduct(product);
         foreach (Transform child in registerLogList)
@@ -91,5 +150,21 @@ public class StoreCheckout : MonoBehaviour
         GameObject log = Instantiate(listLogPrefab, registerLogList.transform);
         log.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -logsDistance * (registerLogList.childCount - 1));
         log.GetComponent<PurchaseLog>().Set(product);
+    }
+    public void Read(Product product, int uniqueId) => Read(product);
+    public void Read(string message, IBarcodeReader.MessageStatus status) => LogMessage(message, Color.red, errorsLifetime);
+
+    public void LogMessage(string message, Color textColor, float logTime)
+    {
+        if (currentLog != null) StopCoroutine(currentLog);
+        currentLog = StartCoroutine(LogMessageRoutine(message, textColor, logTime));
+    }
+    private IEnumerator LogMessageRoutine(string message, Color textColor, float logTime)
+    {
+        errorsText.text = message;
+        errorsText.color = textColor;
+        yield return new WaitForSecondsRealtime(logTime);
+        errorsText.text = "";
+        currentLog = null;
     }
 }

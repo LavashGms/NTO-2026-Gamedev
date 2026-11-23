@@ -139,6 +139,13 @@ public class SpriteRenderingArea : MonoBehaviour
             transform.localScale = nativeSize;
     }
     public void NormalizeSize() => NormalizeSize(targetSpriteRenderer);
+
+    public static Vector2 GetGlobalSpriteScale(SpriteRenderer renderer)
+    {
+        Vector2 globalTransformScale = renderer.transform.GetGlobalScale();
+        return new Vector2(renderer.sprite.rect.width / renderer.sprite.pixelsPerUnit * globalTransformScale.x, 
+            renderer.sprite.rect.height / renderer.sprite.pixelsPerUnit * globalTransformScale.y);
+    }
 }
 
 public static class TransformExtension

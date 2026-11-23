@@ -5,7 +5,9 @@ using System;
 public class ProductVisualization : MonoBehaviour, IBarcodeActivable, IPickable
 {
     [SerializeField] SpriteRenderer spriteRenderer;
+    [SerializeField] private GameObject barcodePrefab;
     [SerializeField] private int barCodesCount;
+    private SpriteRenderer barcodeRenderer;
     public Product product { get; private set; }
 
     private BasketVisualization basket;
@@ -20,19 +22,21 @@ public class ProductVisualization : MonoBehaviour, IBarcodeActivable, IPickable
         this.product = product;
         this.basket = basket;
         spriteRenderer.sprite = product.sprite;
+        barcodeRenderer = Instantiate(barcodePrefab, spriteRenderer.transform).GetComponent<SpriteRenderer>();
+        barcodeRenderer.GetComponent<Barcode>().Set(this, product.availableBarcodeParameters[UnityEngine.Random.Range(0, product.availableBarcodeParameters.Count)]);
     }
 
-    public bool Activate(StoreCheckout register)
+    public void Activate(IBarcodeReader reader)
     {
-        if (placedToBasket) return false;
-        register.RegisterPurchasingProduct(product);
-        return true;
+        if (placedToBasket) return;
+        reader.Read(product);
     }
 
     public void SetPickingLevel(int pickupLayer)
     {
-        spriteRenderer.sortingOrder = pickupLayer;
+        spriteRenderer.sortingOrder = 2 * pickupLayer;
         this.pickupLayer = pickupLayer;
+        barcodeRenderer.sortingOrder = spriteRenderer.sortingOrder + 1;
     }
 
     public void Pick() => placedToBasket = false;
@@ -59,8 +63,8 @@ public class Product
     [field: SerializeField] public int Price { get; private set; }
     [field: SerializeField] public int Weight { get; private set; }
     [field: SerializeField] public Sprite sprite { get; private set; }
-    public string StringFormat { get => $"{Name} {Weight}г {Price}руб."; }
-    [SerializeField] public List<Vector3> availableBarcodePositions;
+    public string StringFormat { get => $"{Name} {Weight}г {Price}тенге"; }
+    [SerializeField] public List<BarcodeParameters> availableBarcodeParameters;
     public Product() { }
     public Product(string name, int price)
     {

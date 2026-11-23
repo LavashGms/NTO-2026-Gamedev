@@ -143,7 +143,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 683c44328788a344c98f73631db38b12, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EngineerClient
-  speed: 1
+  speed: 1.5
   exitCoordinates: {x: -10.6, y: 0, z: 0}
 --- !u!114 &8399898313442932761
 MonoBehaviour:

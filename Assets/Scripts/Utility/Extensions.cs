@@ -23,7 +23,8 @@ public static class ListExtensions
         System.Random rnd = new System.Random();
         double result = rnd.NextDouble() * totalWeight;
         double current = 0;
-        for (int i = 0; i < items.Count; i++)
+        int final = Math.Min(items.Count, weights.Count);
+        for (int i = 0; i < final; i++)
         {
             current += weights[i];
             if (current > result)

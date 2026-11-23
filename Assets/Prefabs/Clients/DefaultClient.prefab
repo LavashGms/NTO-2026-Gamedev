@@ -253,7 +253,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 06491d48dec316b4a9afba2661024e3e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DefaultClient
-  speed: 1
+  speed: 1.5
   exitCoordinates: {x: -10.6, y: 0, z: 0}
   skins: []
   miniBasket: {fileID: 1027993422444191837}

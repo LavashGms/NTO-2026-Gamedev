@@ -1,20 +1,29 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class BarcodeScanerBase : MonoBehaviour, IPickable
+public class BarcodeScanerBase : MonoBehaviour, IRotable
 {
+    [SerializeField] private SpriteRenderer renderer;
+    [SerializeField] private Sprite sprite;
     [SerializeField] private StoreCheckout storeCheckout;
+
     [SerializeField] private Transform scanner;
     [SerializeField] private Transform scanLine;
+    [SerializeField] private SpriteRenderer scanLineRenderer;
+
+    [Header("IRotable interface")]
+    [SerializeField] private float rotationSpeed;
+    public float RotationSpeed { get => rotationSpeed; }
 
     private bool scanMode;
-    private IBarcodeActivable scanningObject;
+    private Barcode scanningBarcode;
 
     public Transform targetTransform => scanner;
     public void Pick()
     {
         scanMode = true;
-        scanLine.gameObject.SetActive(true);
+        scanner.gameObject.SetActive(true);
+        renderer.sprite = null;
     }
     public IPickable Drop()
     {
@@ -23,8 +32,10 @@ public class BarcodeScanerBase : MonoBehaviour, IPickable
         if (GetComponent<BoxCollider2D>().OverlapPoint(mousePosition))
         {
             scanner.position = transform.position;
+            scanner.rotation = Quaternion.Euler(0, 0, 0);
             scanMode = false;
-            scanLine.gameObject.SetActive(false);
+            scanner.gameObject.SetActive(false);
+            renderer.sprite = sprite;
             return null;
         }
         return this;
@@ -36,15 +47,16 @@ public class BarcodeScanerBase : MonoBehaviour, IPickable
         {
             if (Mouse.current.leftButton.wasPressedThisFrame)
             {
+                int highestBarcodeLayer = int.MinValue;
                 RaycastHit2D[] hits = Physics2D.RaycastAll(scanLine.transform.position, Vector3.forward);
                 if (hits.Length > 0)
                 {
                     foreach (RaycastHit2D hit in hits)
                     {
-                        if (hit.transform.gameObject.TryGetComponent<IBarcodeActivable>(out IBarcodeActivable barcodeActivable))
+                        if (hit.transform.gameObject.TryGetComponent(out Barcode barcode))
                         {
-                            scanningObject = barcodeActivable;
-                            break;
+                            if (barcode.TryGetComponent<SpriteRenderer>(out SpriteRenderer renderer) && renderer.sortingOrder > highestBarcodeLayer)
+                                scanningBarcode = barcode;
                         }
                     }
                 }
@@ -61,11 +73,11 @@ public class BarcodeScanerBase : MonoBehaviour, IPickable
         {
             foreach (RaycastHit2D hit in hits)
             {
-                if (hit.transform.gameObject.TryGetComponent<IBarcodeActivable>(out IBarcodeActivable barcodeActivable))
+                if (hit.transform.gameObject.TryGetComponent(out Barcode barcode))
                 {
-                    if (barcodeActivable == scanningObject)
+                    if (barcode == scanningBarcode)
                     {
-                        barcodeActivable.Activate(storeCheckout);
+                        barcode.Read(storeCheckout, scanLine.transform.position, scanLine.transform.rotation.eulerAngles.z, SpriteRenderingArea.GetGlobalSpriteScale(scanLineRenderer).x);
                         break;
                     }
                 }

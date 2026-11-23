@@ -16,11 +16,17 @@ public class DefaultClient : Client
     public override void OnCheckout()
     {
         miniBasket.SetActive(false);
-        GameManager.singleton.checkout.AddBasket(basket);
+        GameManager.singleton.checkout.SetClient(this);
     }
     public override void Finished()
     {
         miniBasket.SetActive(true);
         base.Finished();
+    }
+
+    public void GetPayment(int price)
+    {
+        GameObject paymentMethod = GameManager.singleton.paymenManager.GetCardPayment();
+        GameManager.singleton.checkout.ThrowPaymentMethod(paymentMethod);
     }
 }

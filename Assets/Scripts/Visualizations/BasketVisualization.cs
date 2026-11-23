@@ -62,6 +62,7 @@ public class Basket
             for (int i = 0; i < kvp.Value; i++)
                 result.Add(kvp.Key);
         }
+        result.Shuffle();
         return result;
     }
     public IEnumerator<Product> GetEnumerator() => GetProducts().GetEnumerator();

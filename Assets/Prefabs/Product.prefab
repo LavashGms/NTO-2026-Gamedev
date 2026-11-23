@@ -161,7 +161,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProductVisualization
   spriteRenderer: {fileID: 7958337329349096281}
-  barCodeCount: 1
+  barcodePrefab: {fileID: 9222116106782809368, guid: 5b12a367b9baa0c408debf1fb98dc77a, type: 3}
+  barCodesCount: 0
 --- !u!61 &5407378913226984075
 BoxCollider2D:
   m_ObjectHideFlags: 0
