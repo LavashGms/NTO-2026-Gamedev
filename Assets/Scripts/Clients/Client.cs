@@ -6,24 +6,37 @@ using static System.Math;
 
 public abstract class Client : MonoBehaviour
 {
-    [SerializeField] private float speed;
-    [SerializeField] Vector3 exitCoordinates;
+    [SerializeField] protected float speed;
+    [SerializeField] protected Vector3 exitCoordinates;
+    public bool onCheckout {  get; protected set; }
+    public bool inQueue;
 
-    private Vector3 enterCoordinates;
-    private RectTransform flag;
-    private float startFlagPoint;
-    private float endFlagPoint;
+    protected Vector3 enterCoordinates;
+    protected RectTransform flag;
+    protected float startFlagPoint;
+    protected float endFlagPoint;
+
+    public Coroutine currentMovement { get; private set; }
 
     public virtual IEnumerator FollowToPlace(Vector3 position)
+    {
+        if (currentMovement != null)
+            StopCoroutine(currentMovement);
+        currentMovement = StartCoroutine(FollowToPlaceRoutine(position));
+        yield return currentMovement;
+    }
+
+    private IEnumerator FollowToPlaceRoutine(Vector3 position)
     {
         if (position == transform.position) yield break;
         transform.DOKill();
         float time = Vector3.Distance(position, transform.position) / speed;
         transform.DOMove(position, time);
         yield return new WaitForSeconds(time);
+        currentMovement = null;
     }
 
-    public void SetFlag(Image flag, float startFlagPoint, float endFlagPoint, Vector3 enterCoordinates)
+    public virtual void SetFlag(Image flag, float startFlagPoint, float endFlagPoint, Vector3 enterCoordinates)
     {
         flag.sprite = GetComponent<SpriteRenderer>().sprite;
 
@@ -34,19 +47,23 @@ public abstract class Client : MonoBehaviour
         this.flag = flag.GetComponent<RectTransform>();
         this.flag.anchoredPosition = new Vector2(startFlagPoint, 0);
     }
-
-    private void Update()
+    protected void MoveFlag()
     {
         if (flag != null)
         {
-            flag.anchoredPosition = new Vector2(endFlagPoint + Abs(endFlagPoint - startFlagPoint) * Vector3.Distance(transform.position, exitCoordinates) 
+            flag.anchoredPosition = new Vector2(endFlagPoint + Abs(endFlagPoint - startFlagPoint) * Vector3.Distance(transform.position, exitCoordinates)
                 / Vector3.Distance(exitCoordinates, enterCoordinates), 0);
         }
     }
 
-    public abstract void OnCheckout();
-    public virtual void Finished()
+    private void Update() => MoveFlag();
+
+    public virtual void Spawned() { }
+    public virtual void OnCheckout() => onCheckout = true;
+    public virtual void Finished(bool successed)
     {
+        inQueue = false;
+        onCheckout = false;
         transform.DOKill();
         float time = Vector3.Distance(exitCoordinates, transform.position) / speed;
         transform.DOMove(exitCoordinates, time).OnComplete(() =>
@@ -55,5 +72,6 @@ public abstract class Client : MonoBehaviour
             if (flag != null)
                 Destroy(flag.gameObject);
         });
+        GameManager.singleton.PushQueue();
     }
 }

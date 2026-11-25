@@ -33,6 +33,11 @@ public class StoreCheckout : MonoBehaviour, IBarcodeReader
     [SerializeField] private Vector2 maxPaymentPos;
     private List<GameObject> currentPaymentMethods = new();
 
+    [Header("Income")]
+    [SerializeField] private float wrongBasketRatingFactor;
+    [SerializeField] private float soldProductsBonusFactor;
+    [SerializeField] private float differenceFineFactor;
+
     [Header("Errors")]
     [SerializeField] private TextMeshProUGUI errorsText;
     [SerializeField] private float errorsLifetime;
@@ -101,6 +106,12 @@ public class StoreCheckout : MonoBehaviour, IBarcodeReader
         servicedClient.GetPayment(productListBacket.Price);
        
         purchaseSumText.text = productListBacket.Price.ToString() + " тенге";
+
+        foreach (Transform child in currentBasket.transform)
+        {
+            if (child.TryGetComponent(out ProductVisualization vis))
+                currentBasket.PlaceProduct(vis);
+        }
     }
 
     public void ThrowPaymentMethod(params GameObject[] methods)
@@ -117,13 +128,20 @@ public class StoreCheckout : MonoBehaviour, IBarcodeReader
         if (!awaitPayment) return;
         awaitPayment = false;
         paymentAwaitScreen.SetActive(false);
-        GameManager.singleton.PurchaseConfirmed(productListBacket, servicedClient.basket);
-        productListBacket.Clear();
 
         foreach (GameObject method in currentPaymentMethods)
             Destroy(method);
         currentPaymentMethods.Clear();
+        int difference = servicedClient.basket.GetDifference(productListBacket);
+        SalaryManager.AddToSalaryLine(SalaryManager.SalaryLineName(SalaryManager.SalaryLine.ProductsBonus), (int)(productListBacket.Price * soldProductsBonusFactor));
+        if (difference > 0)
+        {
+            SalaryManager.AddToSalaryLine(SalaryManager.SalaryLineName(SalaryManager.SalaryLine.DifferenceFine), -(int)(difference * differenceFineFactor));
+            GameManager.singleton.DecreaseRating((int)(difference * wrongBasketRatingFactor));
+        }
 
+        productListBacket.Clear();
+        GameManager.singleton.ClientServiced();
         Destroy(currentBasket.gameObject);
         cashRegister.SetActive(false);
     }
@@ -135,6 +153,11 @@ public class StoreCheckout : MonoBehaviour, IBarcodeReader
     }
     public void Read(Product product)
     {
+        if (awaitPayment)
+        {
+            LogMessage("ожидание оплаты", Color.red, errorsLifetime);
+            return;
+        }
         productListBacket.AddProduct(product);
         foreach (Transform child in registerLogList)
         {

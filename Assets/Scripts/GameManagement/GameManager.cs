@@ -15,15 +15,15 @@ public class GameManager : MonoBehaviour
     public static GameManager singleton;
     public ClientManager clientManager;
     public PaymentManager paymenManager;
+    [SerializeField] private bool logQueue;
 
     [Header("Shop parts")]
     [SerializeField] public StoreCheckout checkout;
 
     [Header("Stats")]
+    [Header("Rating")]
     [SerializeField] private StatBar ratingBar;
     [field: SerializeField] public float rating { get; private set; }
-    public int productsSold { get; private set; }
-    public int soldDifference { get; private set; }
 
     [Header("Coins")]
     [SerializeField] private TextMeshProUGUI coinsCounter;
@@ -37,15 +37,21 @@ public class GameManager : MonoBehaviour
 
     [Header("UI")]
     [SerializeField] private GameObject loseScreen;
+    [SerializeField] private GameObject hideUIButton;
+    private GameObject currentScreen;
+    [Header("Upgrade menu")]
     [SerializeField] private GameObject equipmentUpgradeMenu;
+    [SerializeField] private GameObject upgradePositionPrefab;
+    [SerializeField] private Transform upgradePositionsList;
+    [SerializeField] private ScrollSlider upgradeMenuSlider;
+    [NonSerialized] public List<IUpgradeable> upgradePositions = new List<IUpgradeable>();
 
     [Header("Salary income")]
     [SerializeField] private GameObject salaryMenu;
-    [SerializeField] private TextMeshProUGUI baseIncomeText;
-    [SerializeField] private TextMeshProUGUI soldProductsBonusText;
-    [SerializeField] private TextMeshProUGUI ratingBonusText;
-    [SerializeField] private TextMeshProUGUI differenceFineText;
-    [SerializeField] private TextMeshProUGUI resultSalaryText;
+    [SerializeField] private GameObject salaryLinePrefab;
+    [SerializeField] private Transform salaryLinesList;
+    [SerializeField] private ScrollSlider salaryLinesSlider;
+    [SerializeField] public TextMeshProUGUI resultText;
     [SerializeField] public TextMeshProUGUI managerMessageText;
 
     [Header("Player movement")]
@@ -55,13 +61,14 @@ public class GameManager : MonoBehaviour
 
     [Header("Clients")]
     [SerializeField] private GameObject clientPrefab;
-    [SerializeField] private float wrongBasketFactor;
     [SerializeField] private Transform[] clientWaitingAreas;
     [SerializeField] private RectTransform queueBar;
     [SerializeField] private GameObject clientFlagPrefab;
 
     private LinkedList<Client> queue = new LinkedList<Client>();
     private Coroutine currentPush = null;
+    private Coroutine fillQueueRoutine;
+    private bool pushRequired = false;
 
     public IPickable pickedItem { get; private set; }
     void Awake()
@@ -75,13 +82,17 @@ public class GameManager : MonoBehaviour
         ratingBar.SetMax(rating, rating);
         currentTime = new TimeSpan(8, 0, 0);
         StartCoroutine(Clock());
-        StartCoroutine(FillQueue());
+        StartCoroutine(FillQueueRoutine());
+        AddCoins(0);
     }
-
-    private IEnumerator FillQueue()
+    private IEnumerator FillQueueRoutine()
     {
-        for (int i = queue.Count; i < clientWaitingAreas.Length; i++)
-            yield return StartCoroutine(AddClient());
+        while (true)
+        {
+            if (queue.Count < clientWaitingAreas.Length)
+                yield return StartCoroutine(AddClient());
+            yield return null;
+        }
     }
     void Update()
     {
@@ -111,12 +122,18 @@ public class GameManager : MonoBehaviour
                 else
                 {
                     IPickable maxLayerPickable = null;
+                    bool _clickable = false;
                     foreach (RaycastHit2D hit in hits)
                     {
                         if (hit && hit.transform.gameObject.TryGetComponent<IPickable>(out IPickable pickable))
                         {
                             if (maxLayerPickable == null || pickable.PickupLayer > maxLayerPickable.PickupLayer)
                                 maxLayerPickable = pickable;
+                        }
+                        if (!_clickable && hit.transform.gameObject.TryGetComponent(out IClickable clickable))
+                        {
+                            _clickable = true;
+                            clickable.Click();
                         }
                     }
                     if (maxLayerPickable != null)
@@ -130,6 +147,11 @@ public class GameManager : MonoBehaviour
 
         if (pickedItem != null)
         {
+            if (pickedItem.targetTransform == null)
+            {
+                pickedItem = null;
+                goto endif;
+            }
             pickedItem.targetTransform.position = mousePos;
             if (Mouse.current.scroll.y.ReadValue() != 0)
             {
@@ -146,6 +168,7 @@ public class GameManager : MonoBehaviour
                 }
             }
         }
+    endif:
 
         if (Mouse.current.leftButton.wasReleasedThisFrame && pickedItem != null)
             pickedItem = pickedItem.Drop();
@@ -155,69 +178,124 @@ public class GameManager : MonoBehaviour
     {
         this.rating = Max(0, this.rating - rating);
         ratingBar.SetCurrent(this.rating);
+        if (this.rating <= 0)
+        {
+            loseScreen.SetActive(true);
+            return;
+        }
     }
 
-    public void PurchaseConfirmed(Basket registredProducts, Basket clientBasket)
-    {
-        int difference = clientBasket.GetDifference(registredProducts);
-        soldDifference += difference;
-        productsSold += registredProducts.Price;
-        if (difference > 0)
-        {
-            DecreaseRating((int)(difference * wrongBasketFactor));
-            if (rating <= 0)
-            {
-                loseScreen.SetActive(true);
-                return;
-            }
-        }
-        PushQueue();
-    }
     private IEnumerator AddClient()
     {
         Client client = clientManager.GetClient();
         int queuePlace = queue.Count;
         queue.AddLast(client);
         Image clientFlagImage = Instantiate(clientFlagPrefab, queueBar).GetComponent<Image>();
+        client.inQueue = true;
+        client.Spawned();
         client.SetFlag(clientFlagImage, queueBar.sizeDelta.x / 2, -queueBar.sizeDelta.x / 2, clientManager.clientsSpawnCoordinates);
         yield return StartCoroutine(client.FollowToPlace(clientWaitingAreas[queuePlace].position));
         if (queuePlace == 0) client.OnCheckout();
     }
+    public bool RemoveClient(Client client)
+    {
+        if (queue.Contains(client))
+        {
+            queue.Remove(client);
+            client.Finished(false);
+            return true;
+        }
+        return false;
+    }
+    public int FindQueueIndex(Client clinent, int unexistsValue = -1)
+    {
+        int index = 0;
+        foreach (Client c in queue)
+        {
+            if (c == clinent) return index;
+            index++;
+        }
+        return unexistsValue;
+    }
+    public void ClientServiced()
+    {
+        if (queue.Count > 0 && rating > 0)
+        {
+            Client first = queue.First.Value;
+            queue.RemoveFirst();
+            first.Finished(true);
+        }
+    }
     public void PushQueue()
     {
-        if (currentPush != null)
-        {
-            StopCoroutine(currentPush);
-            currentPush = null;
-            StartCoroutine(AddClient());
-        }
-        currentPush = StartCoroutine(PushQueueRoutine());
+        if (currentPush == null)
+            currentPush = StartCoroutine(PushQueueRoutine());
+        else
+            pushRequired = true;
     }
     private IEnumerator PushQueueRoutine()
     {
-        if (queue.Count == 0) yield break;
-        queue.First.Value.Finished();
-        queue.RemoveFirst();
-        int counter = 0;
+        pushRequired = false;
+        if (logQueue) Debug.Log("New push ///////////");
+        List<Client> bakedQueue = new(queue.Count);
         foreach (Client client in queue)
         {
-            yield return StartCoroutine(client.FollowToPlace(clientWaitingAreas[counter].position));
-            if (counter == 0) client.OnCheckout();
-            counter++;
+            bakedQueue.Add(client);
+            if (logQueue) Debug.Log(client.GetType().ToString());
+        }
+        for (int i = 0; i < bakedQueue.Count; i++)
+        {
+            if (bakedQueue[i].inQueue)
+            {
+                yield return StartCoroutine(bakedQueue[i].FollowToPlace(clientWaitingAreas[i].position));
+                yield return null;
+                if (i == 0 && !bakedQueue[i].onCheckout) bakedQueue[i].OnCheckout();
+            }
         }
         currentPush = null;
-        StartCoroutine(AddClient());
+        if (logQueue) Debug.Log("Push finished \\\\\\\\\\\\\\");
+        //FillQueue();
+        if (pushRequired)
+            PushQueue();
     }
 
     public void Restart() => SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
 
-    public void UnlockUpgradeMenu() => equipmentUpgradeMenu.SetActive(true);
-    public void LockUpgradeMenu() { }
+    public void UnlockUpgradeMenu()
+    {
+        foreach (Transform child in upgradePositionsList)
+            Destroy(child.gameObject);
+        foreach (IUpgradeable upgradeable in upgradePositions)
+        {
+            UpgradePosition positionVis = Instantiate(upgradePositionPrefab, upgradePositionsList.transform).GetComponent<UpgradePosition>();
+            positionVis.Set(upgradeable);
+            RectTransform visRect = positionVis.GetComponent<RectTransform>();
+            visRect.anchoredPosition = new Vector2(0, -upgradeMenuSlider.elementsDistance * (upgradePositionsList.childCount - 1));
+        }
+        upgradeMenuSlider.SetSlider(upgradePositionsList.childCount);
+        equipmentUpgradeMenu.SetActive(true);
+        SetCurrentScreen(equipmentUpgradeMenu);
+    }
+    public void LockUpgradeMenu()
+    {
+        equipmentUpgradeMenu.SetActive(false);
+        SetCurrentScreen(null);
+    }
+
+    private void SetCurrentScreen(GameObject screen)
+    {
+        currentScreen?.SetActive(false);
+        currentScreen = screen;
+        hideUIButton.SetActive(screen != null);
+    }
+    public void LockCurrentScreen() => SetCurrentScreen(null);
+    public void HideCurrentScreen() => currentScreen.SetActive(!currentScreen.activeSelf);
 
     private IEnumerator Clock()
     {
         while (true)
         {
+            if (rating <= 0) yield break;
             yield return new WaitForSeconds(dayLength / 1440);
             if (currentTime < new TimeSpan(23, 59, 0))
                 currentTime += new TimeSpan(0, 1, 0);
@@ -233,31 +311,28 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    public void ResetDayStats()
+    public int EnrollSalary(Dictionary<string, int> salaryLines)
     {
-        productsSold = 0;
-        soldDifference = 0;
-    }
-
-    public int EnrollSalary(int baseSalary, int soldProductsBonus, int ratingBonus, int differenceFine)
-    {
+        foreach (Transform child in salaryLinesList)
+            Destroy(child.gameObject);
         salaryMenu.SetActive(true);
-        baseIncomeText.text = baseSalary.ToString();
-        soldProductsBonusText.text = "+" + soldProductsBonus.ToString();
-        ratingBonusText.text = "+" + ratingBonus.ToString();
-        differenceFineText.text = differenceFine.ToString();
-        int result = baseSalary + soldProductsBonus + ratingBonus + differenceFine;
-        if (result <= 0)
+        int result = 0;
+        foreach (var kvp in salaryLines)
         {
-            resultSalaryText.color = Color.red;
-            resultSalaryText.text = result.ToString();
+            SalaryLine line = Instantiate(salaryLinePrefab, salaryLinesList.transform).GetComponent<SalaryLine>();
+            line.Set(kvp.Key, kvp.Value);
+            RectTransform lineRect = line.GetComponent<RectTransform>();
+            lineRect.anchoredPosition = new Vector2(0, -salaryLinesSlider.elementsDistance * (salaryLinesList.childCount - 1));
+            result += kvp.Value;
         }
-        else if (result > 0)
-        {
-            resultSalaryText.color = Color.forestGreen;
-            resultSalaryText.text = "+" + result.ToString();
-        }
+        resultText.text = result.ToString();
+        if (result > 0)
+            resultText.color = Color.forestGreen;
+        else
+            resultText.color = Color.red;
+        salaryLinesSlider.SetSlider(salaryLines.Count);
         AddCoins(result);
+        SetCurrentScreen(salaryMenu);
         return result;
     }
 

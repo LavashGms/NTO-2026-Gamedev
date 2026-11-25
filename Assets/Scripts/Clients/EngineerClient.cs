@@ -2,10 +2,14 @@ using UnityEngine;
 
 public class EngineerClient : Client
 {
-    public override void OnCheckout() => GameManager.singleton.UnlockUpgradeMenu();
-    public override void Finished()
+    public override void OnCheckout()
     {
-        base.Finished();
+        base.OnCheckout();
+        GameManager.singleton.UnlockUpgradeMenu();
+    }
+    public override void Finished(bool successed)
+    {
         GameManager.singleton.LockUpgradeMenu();
+        base.Finished(successed);
     }
 }

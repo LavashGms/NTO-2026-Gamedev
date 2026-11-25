@@ -77,7 +77,7 @@ public class BarcodeScanerBase : MonoBehaviour, IRotable
                 {
                     if (barcode == scanningBarcode)
                     {
-                        barcode.Read(storeCheckout, scanLine.transform.position, scanLine.transform.rotation.eulerAngles.z, SpriteRenderingArea.GetGlobalSpriteScale(scanLineRenderer).x);
+                        barcode.Read(storeCheckout, scanLine.transform);
                         break;
                     }
                 }

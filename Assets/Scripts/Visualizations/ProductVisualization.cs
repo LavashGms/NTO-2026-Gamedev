@@ -13,7 +13,7 @@ public class ProductVisualization : MonoBehaviour, IBarcodeActivable, IPickable
     private BasketVisualization basket;
     [NonSerialized] public bool placedToBasket;
 
-    public Transform targetTransform => transform;
+    public Transform targetTransform => this == null ? null : transform;
     private int pickupLayer;
     public int PickupLayer { get => pickupLayer; }
 

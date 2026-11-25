@@ -13,10 +13,9 @@ public class Barcode : MonoBehaviour
         transform.localRotation = Quaternion.Euler(0, 0, parameters.rotation);
         transform.localScale = parameters.nativeScale;
     }
-    public virtual void Read(IBarcodeReader reader, Vector2 readerPos, float readerRotation, float readerScale)
+    public virtual void Read(IBarcodeReader reader, Transform readerTransform)
     {
-        float rotation = transform.rotation.eulerAngles.z;
-        if ((Math.Abs(readerRotation - rotation) <= accuracy) || (180 - Math.Abs(readerRotation - rotation) <= accuracy))
+        if (Vector3.Angle(transform.right, readerTransform.right) <= accuracy || Vector3.Angle(transform.right, readerTransform.right) >= (180 - accuracy))
             activable.Activate(reader);
         else
             reader.Read("rukojop!", IBarcodeReader.MessageStatus.ReadError);

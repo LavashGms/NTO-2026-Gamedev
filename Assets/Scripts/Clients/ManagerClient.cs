@@ -1,13 +1,13 @@
-using TMPro;
 using UnityEngine;
+using System.Collections;
+using System.Collections.Generic;
+using TMPro;
 
 public class ManagerClient : Client
 {
     [Header("Salary calculation")]
     [SerializeField] private int baseIncome;
-    [SerializeField] private float soldProductsBonusFactor;
     [SerializeField] private float ratingBonusFactor;
-    [SerializeField] private float differenceFineFactor;
 
     [Header("Phrases")]
     private TextMeshProUGUI messageText;
@@ -18,11 +18,21 @@ public class ManagerClient : Client
 
     public override void OnCheckout()
     {
+        base.OnCheckout();
+        StartCoroutine(Intro());
+    }
+
+    private IEnumerator Intro()
+    {
+        yield return new WaitForSeconds(3);
         GetComponent<PackmanAnimatorLol>().Speak(8);
-        int soldProductsBonus = (int)(GameManager.singleton.productsSold * soldProductsBonusFactor);
-        int ratingBonus = (int)(GameManager.singleton.rating * ratingBonusFactor);
-        int differenceFine = (int)(-GameManager.singleton.soldDifference * differenceFineFactor);
-        int result = GameManager.singleton.EnrollSalary(baseIncome, soldProductsBonus, ratingBonus, differenceFine);
+        Dictionary<string, int> salaryLines = new Dictionary<string, int>();
+        salaryLines.Add(SalaryManager.SalaryLineName(SalaryManager.SalaryLine.BaseSalary), baseIncome);
+        salaryLines.Add(SalaryManager.SalaryLineName(SalaryManager.SalaryLine.RatingBonus), (int)(GameManager.singleton.rating * ratingBonusFactor));
+        foreach (var kvp in SalaryManager.salaryBill)
+            salaryLines.Add(kvp.Key, kvp.Value);
+        SalaryManager.ResetStats();
+        int result = GameManager.singleton.EnrollSalary(salaryLines);
         if (result < 0)
         {
             messageText.text = negativePhrases[Random.Range(0, negativePhrases.Length)];
@@ -33,11 +43,5 @@ public class ManagerClient : Client
             messageText.text = neutralPhrases[Random.Range(0, neutralPhrases.Length)];
             messageText.color = Color.black;
         }
-    }
-
-    public override void Finished()
-    {
-        GameManager.singleton.ResetDayStats();
-        base.Finished();
     }
 }

@@ -13,6 +13,7 @@ public class ClientManager : MonoBehaviour
 
     [SerializeField] public Vector3 clientsSpawnCoordinates;
     [SerializeField] private int summonedClients;
+    [SerializeField] private int defaultCilentsStartQueue;
 
     private void Start() => GameManager.singleton.nextDay += () => managerSpawnedToday = false;
 
@@ -23,7 +24,7 @@ public class ClientManager : MonoBehaviour
             managerSpawnedToday = true;
             return SpawnClient(managerClientPrefab);
         }
-        if (summonedClients > 4)
+        if (summonedClients > defaultCilentsStartQueue)
             return SpawnClient(clientPrefabs.Randomize(clientSpawnChances));
         else
             return SpawnClient(clientPrefabs[0]);
