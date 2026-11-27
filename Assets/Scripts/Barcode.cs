@@ -18,7 +18,7 @@ public class Barcode : MonoBehaviour
         if (Vector3.Angle(transform.right, readerTransform.right) <= accuracy || Vector3.Angle(transform.right, readerTransform.right) >= (180 - accuracy))
             activable.Activate(reader);
         else
-            reader.Read("rukojop!", IBarcodeReader.MessageStatus.ReadError);
+            reader.Read("ошибка чтения", IBarcodeReader.MessageStatus.ReadError);
     }
 }
 

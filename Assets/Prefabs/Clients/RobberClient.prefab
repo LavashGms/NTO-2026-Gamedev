@@ -150,7 +150,7 @@ MonoBehaviour:
   stolenProductsSalaryFine: 0.4
   runawayChanceFactor: 138
   runawayValue: 1
-  runawayPushChanceFactor: 5
+  runawayPushChanceFactor: 7
   runawayPushValue: 1
 --- !u!114 &8399898313442932761
 MonoBehaviour:

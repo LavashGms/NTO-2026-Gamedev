@@ -194,7 +194,8 @@ public class GameManager : MonoBehaviour
         client.inQueue = true;
         client.Spawned();
         client.SetFlag(clientFlagImage, queueBar.sizeDelta.x / 2, -queueBar.sizeDelta.x / 2, clientManager.clientsSpawnCoordinates);
-        yield return StartCoroutine(client.FollowToPlace(clientWaitingAreas[queuePlace].position));
+        StartCoroutine(client.FollowToPlace(clientWaitingAreas[queuePlace].position));
+        yield return new WaitForSeconds(client.MoveTime(clientWaitingAreas[queuePlace].position));
         if (queuePlace == 0) client.OnCheckout();
     }
     public bool RemoveClient(Client client)
@@ -317,14 +318,17 @@ public class GameManager : MonoBehaviour
             Destroy(child.gameObject);
         salaryMenu.SetActive(true);
         int result = 0;
+        int counter = 0;
         foreach (var kvp in salaryLines)
         {
             SalaryLine line = Instantiate(salaryLinePrefab, salaryLinesList.transform).GetComponent<SalaryLine>();
             line.Set(kvp.Key, kvp.Value);
             RectTransform lineRect = line.GetComponent<RectTransform>();
-            lineRect.anchoredPosition = new Vector2(0, -salaryLinesSlider.elementsDistance * (salaryLinesList.childCount - 1));
+            lineRect.anchoredPosition = new Vector2(0, -salaryLinesSlider.elementsDistance * counter);
             result += kvp.Value;
+            counter++;
         }
+        counter++;
         resultText.text = result.ToString();
         if (result > 0)
             resultText.color = Color.forestGreen;

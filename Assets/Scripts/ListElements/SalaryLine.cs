@@ -37,7 +37,7 @@ public static class SalaryManager
         { SalaryLine.ProductsBonus, "Бонус за продажу" },
         { SalaryLine.RatingBonus, "Бонус за рейтинг" },
         { SalaryLine.DifferenceFine, "Штраф" },
-        { SalaryLine.ProductsStolen, "Украденные продукты" },
+        { SalaryLine.ProductsStolen, "Пропущенные кражи" },
         { SalaryLine.WrongChange, "Неверная сдача" }
     };
 

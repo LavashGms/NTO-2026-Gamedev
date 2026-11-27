@@ -23,7 +23,9 @@ public class ProductVisualization : MonoBehaviour, IBarcodeActivable, IPickable
         this.basket = basket;
         spriteRenderer.sprite = product.sprite;
         barcodeRenderer = Instantiate(barcodePrefab, spriteRenderer.transform).GetComponent<SpriteRenderer>();
-        barcodeRenderer.GetComponent<Barcode>().Set(this, product.availableBarcodeParameters[UnityEngine.Random.Range(0, product.availableBarcodeParameters.Count)]);
+        barcodeRenderer.GetComponent<Barcode>().Set(this, product.availableBarcodeParameters.Count > 0 
+            ? product.availableBarcodeParameters[UnityEngine.Random.Range(0, product.availableBarcodeParameters.Count)]
+            : new BarcodeParameters() {nativeScale = new Vector2(1, 1) } );
     }
 
     public void Activate(IBarcodeReader reader)

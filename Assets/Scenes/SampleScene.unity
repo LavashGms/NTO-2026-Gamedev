@@ -624,7 +624,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 04ee55578c1fdcc40b89467f1d422b77, type: 3}
+  m_Sprite: {fileID: 21300000, guid: e5f8a023b6acacf43a163d69a42cdc50, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -1977,7 +1977,7 @@ MonoBehaviour:
   clientSpawnChances:
   - 100
   - 37
-  - 45
+  - 40
   managerClientPrefab: {fileID: 2608183178277319587, guid: b6ed040fe2bb92c4e8848fc6d64c9b92, type: 3}
   clientsSpawnCoordinates: {x: 9.6, y: -0.1, z: 0}
   summonedClients: 0
@@ -5684,63 +5684,6 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
---- !u!1001 &1200708037
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 3142227195676952067, guid: 142342252f585aa41b7c3258d44a849e, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 635.6725
-      objectReference: {fileID: 0}
-    - target: {fileID: 3142227195676952067, guid: 142342252f585aa41b7c3258d44a849e, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 451.71613
-      objectReference: {fileID: 0}
-    - target: {fileID: 3142227195676952067, guid: 142342252f585aa41b7c3258d44a849e, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3142227195676952067, guid: 142342252f585aa41b7c3258d44a849e, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3142227195676952067, guid: 142342252f585aa41b7c3258d44a849e, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3142227195676952067, guid: 142342252f585aa41b7c3258d44a849e, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3142227195676952067, guid: 142342252f585aa41b7c3258d44a849e, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3142227195676952067, guid: 142342252f585aa41b7c3258d44a849e, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3142227195676952067, guid: 142342252f585aa41b7c3258d44a849e, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3142227195676952067, guid: 142342252f585aa41b7c3258d44a849e, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3724117152896857485, guid: 142342252f585aa41b7c3258d44a849e, type: 3}
-      propertyPath: m_Name
-      value: Banknote500
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 142342252f585aa41b7c3258d44a849e, type: 3}
 --- !u!1 &1238343437
 GameObject:
   m_ObjectHideFlags: 0
@@ -10745,4 +10688,3 @@ SceneRoots:
   - {fileID: 1745754887}
   - {fileID: 1498632585}
   - {fileID: 1433312525}
-  - {fileID: 1200708037}

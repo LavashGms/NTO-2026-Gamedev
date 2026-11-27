@@ -18,6 +18,7 @@ public abstract class Client : MonoBehaviour
 
     public Coroutine currentMovement { get; private set; }
 
+    public float MoveTime(Vector3 to) => Vector3.Distance(transform.position, to) / speed;
     public virtual IEnumerator FollowToPlace(Vector3 position)
     {
         if (currentMovement != null)
