@@ -19,7 +19,7 @@ public class BasketVisualization : MonoBehaviour
             ProductVisualization visScript = visualization.GetComponent<ProductVisualization>();
             PlaceProduct(visScript);
             visScript.Set(product, this);
-            visScript.SetPickingLevel(counter + 8);
+            visScript.SetLayer(counter + 8);
             counter++;
         }
     }

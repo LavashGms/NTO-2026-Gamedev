@@ -19,12 +19,6 @@ public class ManagerClient : Client
     public override void OnCheckout()
     {
         base.OnCheckout();
-        StartCoroutine(Intro());
-    }
-
-    private IEnumerator Intro()
-    {
-        yield return new WaitForSeconds(3);
         GetComponent<PackmanAnimatorLol>().Speak(8);
         Dictionary<string, int> salaryLines = new Dictionary<string, int>();
         salaryLines.Add(SalaryManager.SalaryLineName(SalaryManager.SalaryLine.BaseSalary), baseIncome);

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using System;
 
-public class CashStorage : MonoBehaviour
+public class CashStorage : MonoBehaviour, IPointerResponsable
 {
     [SerializeField] private StoreCheckout checkout;
     [SerializeField] private PaymentManager paymentManager;
@@ -28,12 +28,29 @@ public class CashStorage : MonoBehaviour
     private int claimedPrice;
     private int currentChange;
 
+    [Header("Help")]
+    [SerializeField] private RoamMoon.SimpleOutline.SpriteOutlineEffect helpMarker;
+
     private void Start() => _Reset();
 
     private void OnMouseDown()
     {
         if (thrownCurrencies.Count == 0 && checkout.awaitPayment)
             changeMenu.SetActive(true);
+        else
+            GameManager.singleton.LogHelp("касса не ожидает оплаты");
+    }
+
+    public void PointerEnter()
+    {
+        if (thrownCurrencies.Count == 0 && checkout.awaitPayment)
+            helpMarker.enabled = true;
+        GameManager.singleton.LogHelp("рассчитать сдачу");
+    }
+    public void PointerExit()
+    {
+        helpMarker.enabled = false;
+        GameManager.singleton.HideHelp();
     }
 
     private void _Reset()
@@ -84,7 +101,7 @@ public class CashStorage : MonoBehaviour
     public void Apply()
     {
         if (settedPrice != claimedPrice - currentChange)
-            SalaryManager.AddToSalaryLine(SalaryManager.SalaryLineName(SalaryManager.SalaryLine.WrongChange), -(int)(Math.Abs(settedPrice - (claimedPrice - currentChange)) * wrongChangeFine));
+            SalaryManager.AddToSalaryLine(SalaryManager.SalaryLineName(SalaryManager.SalaryLine.WrongChange), -(int)(Math.Abs(claimedPrice - settedPrice - currentChange) * wrongChangeFine));
         checkout.ApplyPayment();
         changeMenu.SetActive(false);
         _Reset();

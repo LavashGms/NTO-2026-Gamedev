@@ -1,8 +1,7 @@
 using UnityEngine;
 
-public interface IPickable
+public interface IPickable : ILayerSortable
 {
-    int PickupLayer { get => 0; }
     void Pick() { }
     IPickable Drop() { return null; }
     Transform targetTransform { get; }

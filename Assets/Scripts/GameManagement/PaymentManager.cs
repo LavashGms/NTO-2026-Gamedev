@@ -1,5 +1,5 @@
-using UnityEngine;
 using System.Collections.Generic;
+using UnityEngine;
 
 public class PaymentManager : MonoBehaviour
 {
@@ -12,7 +12,7 @@ public class PaymentManager : MonoBehaviour
     [SerializeField] public CashCurrencyVisualization[] currencies;
     public GameObject[] GetPayment(int price)
     {
-        if (Random.Range(0, 2) == 0)
+        if (!terminal.Unlocked || Random.Range(0, 2) == 0)
         {
             storage.settedPrice = price;
             int curr = 0;
@@ -24,7 +24,7 @@ public class PaymentManager : MonoBehaviour
                 {
                     if (curr + currencies[i].value <= price)
                     {
-                        CreateVis(i);
+                        CreateCashVis(i);
                         min = currencies[i].value;
                         break;
                     }
@@ -32,20 +32,21 @@ public class PaymentManager : MonoBehaviour
                     {
                         if (Random.Range(0, 4) == 0)
                         {
-                            CreateVis(i);
+                            CreateCashVis(i);
                             break;
                         }
                     }
                 }
             }
 
-            void CreateVis(int n)
+            void CreateCashVis(int index)
             {
-                spawnedCash.Add(Instantiate(currencies[n].gameObject));
+                spawnedCash.Add(Instantiate(currencies[index].gameObject));
                 CashCurrencyVisualization spawned = spawnedCash[^1].GetComponent<CashCurrencyVisualization>();
                 storage.thrownCurrencies.Add(spawned);
                 spawned.Set((CashCurrencyVisualization vis) => storage.ClaimCash(vis));
-                curr += currencies[n].value;
+                spawned.SetLayer(ILayerSortable.defaultLayer + spawnedCash.Count - 1);
+                curr += currencies[index].value;
             }
             return spawnedCash.ToArray();
         }

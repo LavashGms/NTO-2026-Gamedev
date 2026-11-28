@@ -2,7 +2,7 @@ using UnityEngine;
 using System.Collections.Generic;
 using System;
 
-public class ProductVisualization : MonoBehaviour, IBarcodeActivable, IPickable
+public class ProductVisualization : MonoBehaviour, IBarcodeActivable, IPickable, IPointerResponsable
 {
     [SerializeField] SpriteRenderer spriteRenderer;
     [SerializeField] private GameObject barcodePrefab;
@@ -15,7 +15,10 @@ public class ProductVisualization : MonoBehaviour, IBarcodeActivable, IPickable
 
     public Transform targetTransform => this == null ? null : transform;
     private int pickupLayer;
-    public int PickupLayer { get => pickupLayer; }
+    public int Layer { get => pickupLayer; }
+
+    [Header("Help")]
+    [SerializeField] private RoamMoon.SimpleOutline.SpriteOutlineEffect helpMarker;
 
     public void Set(Product product, BasketVisualization basket)
     {
@@ -34,7 +37,7 @@ public class ProductVisualization : MonoBehaviour, IBarcodeActivable, IPickable
         reader.Read(product);
     }
 
-    public void SetPickingLevel(int pickupLayer)
+    public void SetLayer(int pickupLayer)
     {
         spriteRenderer.sortingOrder = 2 * pickupLayer;
         this.pickupLayer = pickupLayer;
@@ -47,11 +50,16 @@ public class ProductVisualization : MonoBehaviour, IBarcodeActivable, IPickable
         if (InBasket()) basket.PlaceProduct(this);
         return null;
     }
+
+    public void PointerEnter() => helpMarker.enabled = true;
+    public void PointerExit() => helpMarker.enabled = false;
+    public IPointerResponsable ConfirmPointerEnter() => GameManager.singleton.pickedItem == null || GameManager.singleton.pickedItem == (IPickable)this ? this : null;
+
     private bool InBasket()
     {
         foreach (RaycastHit2D hit in Physics2D.RaycastAll(transform.position, Vector2.zero))
         {
-            if (hit.transform.gameObject.TryGetComponent<BasketVisualization>(out BasketVisualization vis) && vis == basket)
+            if (hit.transform.gameObject.TryGetComponent(out BasketVisualization vis) && vis == basket)
                 return true;
         }
         return false;

@@ -148,7 +148,7 @@ MonoBehaviour:
   inQueue: 0
   camouflageFlagSprite: {fileID: 6555605448748829728, guid: b160c608978ee7b469e7f1c8e20157c5, type: 3}
   stolenProductsSalaryFine: 0.4
-  runawayChanceFactor: 138
+  runawayChanceFactor: 145
   runawayValue: 1
   runawayPushChanceFactor: 7
   runawayPushValue: 1

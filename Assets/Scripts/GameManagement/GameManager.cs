@@ -54,6 +54,9 @@ public class GameManager : MonoBehaviour
     [SerializeField] public TextMeshProUGUI resultText;
     [SerializeField] public TextMeshProUGUI managerMessageText;
 
+    [Header("Help")]
+    [SerializeField] private TextMeshProUGUI helpText;
+
     [Header("Player movement")]
     [SerializeField] private Transform player;
     [SerializeField] private int playerSpeed;
@@ -70,6 +73,8 @@ public class GameManager : MonoBehaviour
     private Coroutine fillQueueRoutine;
     private bool pushRequired = false;
 
+    // mouse events
+    private IPointerResponsable pointerEnteredItem;
     public IPickable pickedItem { get; private set; }
     void Awake()
     {
@@ -84,6 +89,7 @@ public class GameManager : MonoBehaviour
         StartCoroutine(Clock());
         StartCoroutine(FillQueueRoutine());
         AddCoins(0);
+        HideHelp();
     }
     private IEnumerator FillQueueRoutine()
     {
@@ -97,12 +103,30 @@ public class GameManager : MonoBehaviour
     void Update()
     {
         Vector3 mousePos = Camera.main.ScreenToWorldPoint(Mouse.current.position.value);
+        RaycastHit2D[] hits = Physics2D.RaycastAll(mousePos, Vector3.forward);
         mousePos.z = 0;
+        if (!UIExtensions.IsPointerOverContactableUI())
+        {
+            IPointerResponsable highesLayerResponsable = null;
+            foreach (RaycastHit2D hit in hits)
+            {
+                if (hit.transform.TryGetComponent(out IPointerResponsable responsable))
+                {
+                    if (highesLayerResponsable == null || responsable.Layer > highesLayerResponsable.Layer)
+                        highesLayerResponsable = responsable.ConfirmPointerEnter();
+                }
+            }
+            if (highesLayerResponsable != pointerEnteredItem)
+            {
+                pointerEnteredItem?.PointerExit();
+                pointerEnteredItem = highesLayerResponsable;
+                pointerEnteredItem?.PointerEnter();
+            }
+        }
         if (pickedItem == null)
         {
             if (Mouse.current.leftButton.wasPressedThisFrame && !UIExtensions.IsPointerOverContactableUI())
             {
-                RaycastHit2D[] hits = Physics2D.RaycastAll(mousePos, Vector3.forward);
                 if (hits.Length == 0)
                 {
                     ParticleSystem ps = Instantiate(moveTargetParticles, mousePos, moveTargetParticles.transform.rotation).GetComponent<ParticleSystem>();
@@ -122,21 +146,24 @@ public class GameManager : MonoBehaviour
                 else
                 {
                     IPickable maxLayerPickable = null;
-                    bool _clickable = false;
+                    IClickable maxLayerClickable = null;
                     foreach (RaycastHit2D hit in hits)
                     {
                         if (hit && hit.transform.gameObject.TryGetComponent<IPickable>(out IPickable pickable))
                         {
-                            if (maxLayerPickable == null || pickable.PickupLayer > maxLayerPickable.PickupLayer)
+                            if (maxLayerPickable == null || pickable.Layer > maxLayerPickable.Layer)
                                 maxLayerPickable = pickable;
                         }
-                        if (!_clickable && hit.transform.gameObject.TryGetComponent(out IClickable clickable))
+                        if (hit.transform.gameObject.TryGetComponent(out IClickable clickable))
                         {
-                            _clickable = true;
-                            clickable.Click();
+                            if (maxLayerClickable == null || clickable.Layer > maxLayerClickable.Layer)
+                                maxLayerClickable = clickable;
                         }
                     }
-                    if (maxLayerPickable != null)
+
+                    if (maxLayerClickable != null && maxLayerPickable == null || maxLayerClickable?.Layer > maxLayerPickable?.Layer)
+                        maxLayerClickable.Click();
+                    else if (maxLayerPickable != null && maxLayerClickable == null || maxLayerPickable?.Layer >= maxLayerClickable?.Layer)
                     {
                         maxLayerPickable.Pick();
                         pickedItem = maxLayerPickable;
@@ -266,14 +293,13 @@ public class GameManager : MonoBehaviour
     {
         foreach (Transform child in upgradePositionsList)
             Destroy(child.gameObject);
+        int counter = 0;
         foreach (IUpgradeable upgradeable in upgradePositions)
         {
-            UpgradePosition positionVis = Instantiate(upgradePositionPrefab, upgradePositionsList.transform).GetComponent<UpgradePosition>();
-            positionVis.Set(upgradeable);
-            RectTransform visRect = positionVis.GetComponent<RectTransform>();
-            visRect.anchoredPosition = new Vector2(0, -upgradeMenuSlider.elementsDistance * (upgradePositionsList.childCount - 1));
+            CreateUpgradePosVis(upgradeable, counter);
+            counter++;
         }
-        upgradeMenuSlider.SetSlider(upgradePositionsList.childCount);
+        upgradeMenuSlider.SetSlider(counter + 1);
         equipmentUpgradeMenu.SetActive(true);
         SetCurrentScreen(equipmentUpgradeMenu);
     }
@@ -281,6 +307,25 @@ public class GameManager : MonoBehaviour
     {
         equipmentUpgradeMenu.SetActive(false);
         SetCurrentScreen(null);
+    }
+    public void AddToUpgradeMenu(IUpgradeable upgradeable)
+    {
+        if (!upgradePositions.Contains(upgradeable))
+        {
+            upgradePositions.Add(upgradeable);
+            if (equipmentUpgradeMenu.activeSelf)
+            {
+                CreateUpgradePosVis(upgradeable, upgradePositionsList.childCount);
+                upgradeMenuSlider.SetSlider(upgradePositionsList.childCount);
+            }
+        }
+    }
+    private void CreateUpgradePosVis(IUpgradeable upgradeable, int posInList)
+    {
+        UpgradePosition positionVis = Instantiate(upgradePositionPrefab, upgradePositionsList.transform).GetComponent<UpgradePosition>();
+        positionVis.Set(upgradeable);
+        RectTransform visRect = positionVis.GetComponent<RectTransform>();
+        visRect.anchoredPosition = new Vector2(0, -upgradeMenuSlider.elementsDistance * posInList);
     }
 
     private void SetCurrentScreen(GameObject screen)
@@ -346,4 +391,7 @@ public class GameManager : MonoBehaviour
         if (this.coins < 0) throw new Exception("");
         coinsCounter.text = "Тенге: " + this.coins.ToString();
     }
+
+    public void LogHelp(string message) => helpText.text = message;
+    public void HideHelp() => helpText.text = "";
 }

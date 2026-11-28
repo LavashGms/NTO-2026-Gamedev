@@ -61,7 +61,10 @@ public class ScrollSlider : MonoBehaviour
     public void SetSlider(int currentElements)
     {
         if (currentElements <= borderValue)
+        {
             HideSlider();
+            observedTransform.anchoredPosition = new Vector2(observedTransform.anchoredPosition.x, elementsDefaultPos);
+        }
         else
         {
             if (currentElements > maxElements)

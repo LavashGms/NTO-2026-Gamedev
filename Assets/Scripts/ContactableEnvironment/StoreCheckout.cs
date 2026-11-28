@@ -4,8 +4,9 @@ using System.Collections.Generic;
 using System.Collections;
 using System;
 using TMPro;
+using RoamMoon.SimpleOutline;
 
-public class StoreCheckout : MonoBehaviour, IBarcodeReader
+public class StoreCheckout : MonoBehaviour, IBarcodeReader, IPointerResponsable
 {
     [Header("Baskets")]
     [SerializeField] private GameObject basketVisualizationPrefab;
@@ -50,12 +51,29 @@ public class StoreCheckout : MonoBehaviour, IBarcodeReader
     [SerializeField] private Vector2 zoomCoordinates;
     private bool zoomed;
 
+    [Header("Help")]
+    [SerializeField] private SpriteOutlineEffect helpMarker;
+
     private void Start()
     {
         cashRegister.SetActive(false);
         ClearProductList();
     }
 
+    public void PointerEnter()
+    {
+        if (!zoomed)
+        {
+            helpMarker.enabled = true;
+            GameManager.singleton.LogHelp("нажмите, чтобы приблизить камеру");
+        }
+    }
+    public void PointerExit()
+    {
+        helpMarker.enabled = false;
+        GameManager.singleton.HideHelp();
+    }
+    public IPointerResponsable ConfirmPointerEnter() => zoomed ? null : this;
     private void OnMouseDown()
     {
         if (!zoomed && GameManager.singleton.pickedItem == null)

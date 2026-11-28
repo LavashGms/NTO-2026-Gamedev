@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public interface IClickable
+public interface IClickable : ILayerSortable
 {
     void Click();
 }

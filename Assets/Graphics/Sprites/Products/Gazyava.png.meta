@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: d463f68c0cbbd4146992fab5c0744b3e
+guid: e334337781fdc744e946d8e0a3b3609b
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -4480839477318161299
-    second: Banknote_0
+      213: -615248635983623959
+    second: Gazyava_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Banknote_0
+      name: Gazyava_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 126
-        height: 55
+        width: 63
+        height: 146
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: d6c67e26c3cd0d1c0800000000000000
-      internalID: -4480839477318161299
+      spriteID: 9e807a310a23677f0800000000000000
+      internalID: -615248635983623959
       vertices: []
       indices: 
       edges: []

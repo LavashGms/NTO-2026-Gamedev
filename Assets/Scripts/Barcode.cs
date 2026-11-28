@@ -4,7 +4,6 @@ using UnityEngine;
 [RequireComponent(typeof(SpriteRenderer))]
 public class Barcode : MonoBehaviour
 {
-    [SerializeField] private float accuracy;
     private IBarcodeActivable activable;
     public void Set(IBarcodeActivable activable, BarcodeParameters parameters)
     {
@@ -13,7 +12,7 @@ public class Barcode : MonoBehaviour
         transform.localRotation = Quaternion.Euler(0, 0, parameters.rotation);
         transform.localScale = parameters.nativeScale;
     }
-    public virtual void Read(IBarcodeReader reader, Transform readerTransform)
+    public virtual void Read(IBarcodeReader reader, Transform readerTransform, float accuracy)
     {
         if (Vector3.Angle(transform.right, readerTransform.right) <= accuracy || Vector3.Angle(transform.right, readerTransform.right) >= (180 - accuracy))
             activable.Activate(reader);

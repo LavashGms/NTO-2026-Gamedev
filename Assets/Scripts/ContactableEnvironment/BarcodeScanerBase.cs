@@ -1,7 +1,8 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using System;
 
-public class BarcodeScanerBase : MonoBehaviour, IRotable
+public class BarcodeScanerBase : MonoBehaviour, IRotable, IUpgradeable, IPointerResponsable
 {
     [SerializeField] private SpriteRenderer renderer;
     [SerializeField] private Sprite sprite;
@@ -14,11 +15,31 @@ public class BarcodeScanerBase : MonoBehaviour, IRotable
     [Header("IRotable interface")]
     [SerializeField] private float rotationSpeed;
     public float RotationSpeed { get => rotationSpeed; }
-
     private bool scanMode;
     private Barcode scanningBarcode;
-
     public Transform targetTransform => scanner;
+
+    [Header("Help")]
+    [SerializeField] private RoamMoon.SimpleOutline.SpriteOutlineEffect helpMarker;
+    private bool pointerEntered;
+
+    public void PointerEnter()
+    {
+        helpMarker.enabled = true;
+        pointerEntered = true;
+        if (!scanMode)
+            GameManager.singleton.LogHelp("сканер штрих кодов");
+        else
+            GameManager.singleton.LogHelp("вернуть сканер на место");
+    }
+    public void PointerExit()
+    {
+        helpMarker.enabled = false;
+        GameManager.singleton.HideHelp();
+        pointerEntered = false;
+    }
+    public IPointerResponsable ConfirmPointerEnter() => GameManager.singleton.pickedItem == null || GameManager.singleton.pickedItem == (IPickable)this ? this : null;
+
     public void Pick()
     {
         scanMode = true;
@@ -41,10 +62,42 @@ public class BarcodeScanerBase : MonoBehaviour, IRotable
         return this;
     }
 
+    [Header("Upgrade stats")]
+    [SerializeField] private float accuracy;
+    [SerializeField] private float[] scanAccuracyLevels;
+    public int CurrentLevel { get => Array.FindIndex(scanAccuracyLevels, (x) => x == accuracy) + 1; }
+    public int MaxLevel { get => scanAccuracyLevels.Length; }
+    public (Sprite icon, string header, string description) UpgradeInfo
+    { get => (scanner.GetComponent<SpriteRenderer>().sprite, "Сканер", "Погрешность угла сканирования"); }
+    public int CalculateUpgradePrice(int level) => level * level * 100;
+    public string ReadValue(int level)
+    {
+        if (level > scanAccuracyLevels.Length)
+            return "-";
+        return scanAccuracyLevels[level - 1].ToString() + "°";
+    }
+    public void Upgrade()
+    {
+        int price = CalculateUpgradePrice(CurrentLevel);
+        if (CurrentLevel <= scanAccuracyLevels.Length && GameManager.singleton.coins >= price)
+        {
+            GameManager.singleton.AddCoins(-price);
+            accuracy = scanAccuracyLevels[CurrentLevel];
+        }
+    }
+
+    void Start()
+    {
+        accuracy = scanAccuracyLevels[0];
+        GameManager.singleton.upgradePositions.Add(this);
+    }
+
     void Update()
     {
         if (scanMode)
         {
+            if (!pointerEntered)
+                GameManager.singleton.LogHelp("Используйте колесо мыши, чтобы подобрать угол сканирования штрих кода");
             if (Mouse.current.leftButton.wasPressedThisFrame)
             {
                 int highestBarcodeLayer = int.MinValue;
@@ -77,7 +130,7 @@ public class BarcodeScanerBase : MonoBehaviour, IRotable
                 {
                     if (barcode == scanningBarcode)
                     {
-                        barcode.Read(storeCheckout, scanLine.transform);
+                        barcode.Read(storeCheckout, scanLine.transform, accuracy);
                         break;
                     }
                 }
