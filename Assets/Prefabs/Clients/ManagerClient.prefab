@@ -145,10 +145,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ManagerClient
   speed: 1.5
   exitCoordinates: {x: -10.6, y: 0, z: 0}
+  inQueue: 0
   baseIncome: 1000
-  soldProductsBonusFactor: 0.02
-  ratingBonusFactor: 0.5
-  differenceFineFactor: 0.8
+  ratingBonusFactor: 2.3
   negativePhrases:
   - :(
   neutralPhrases:

@@ -219,7 +219,6 @@ public class GameManager : MonoBehaviour
         queue.AddLast(client);
         Image clientFlagImage = Instantiate(clientFlagPrefab, queueBar).GetComponent<Image>();
         client.inQueue = true;
-        client.Spawned();
         client.SetFlag(clientFlagImage, queueBar.sizeDelta.x / 2, -queueBar.sizeDelta.x / 2, clientManager.clientsSpawnCoordinates);
         StartCoroutine(client.FollowToPlace(clientWaitingAreas[queuePlace].position));
         yield return new WaitForSeconds(client.MoveTime(clientWaitingAreas[queuePlace].position));
@@ -388,7 +387,8 @@ public class GameManager : MonoBehaviour
     public void AddCoins(int coins)
     {
         this.coins += coins;
-        if (this.coins < 0) throw new Exception("");
+        if (this.coins < 0)
+            DecreaseRating((int)rating);
         coinsCounter.text = "Тенге: " + this.coins.ToString();
     }
 

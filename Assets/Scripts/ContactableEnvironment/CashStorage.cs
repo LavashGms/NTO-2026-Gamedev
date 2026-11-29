@@ -83,6 +83,8 @@ public class CashStorage : MonoBehaviour, IPointerResponsable
         }
         thrownCurrencies.Remove(vis);
         Destroy(vis.gameObject);
+        if (thrownCurrencies.Count == 0 && checkout.awaitPayment)
+            helpMarker.enabled = true;
     }
 
     public void AddChange(int pos) => ChangeCurrencyCount(pos, 1);

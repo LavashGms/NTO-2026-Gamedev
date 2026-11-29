@@ -31,10 +31,13 @@ public class ClientManager : MonoBehaviour
 
     }
 
+    public Client GetDefaultClient() => SpawnClient(clientPrefabs[0]);
+
     private Client SpawnClient(GameObject selectedPrefab)
     {
         Client newClient = Instantiate(selectedPrefab).GetComponent<Client>();
         newClient.transform.position = clientsSpawnCoordinates;
+        newClient.Spawned();
         summonedClients++;
         return newClient;
     }

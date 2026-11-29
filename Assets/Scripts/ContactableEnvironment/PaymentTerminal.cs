@@ -73,7 +73,11 @@ public class PaymentTerminal : MonoBehaviour, IRotable, IUpgradeable, IPointerRe
                 return "-";
             return level == 0 ? "закрыто" : "открыто";
         }
-        public void Upgrade() => terminal.Unlock();
+        public void Upgrade()
+        {
+            terminal.Unlock();
+            GameManager.singleton.AddCoins(-terminalPrice);
+        }
     }
 
     public void PointerEnter()
