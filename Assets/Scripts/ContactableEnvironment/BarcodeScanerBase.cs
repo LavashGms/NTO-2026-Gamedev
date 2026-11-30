@@ -11,10 +11,13 @@ public class BarcodeScanerBase : MonoBehaviour, IRotable, IUpgradeable, IPointer
     [SerializeField] private Transform scanner;
     [SerializeField] private Transform scanLine;
     [SerializeField] private SpriteRenderer scanLineRenderer;
+    [SerializeField] private AudioSource audioSource;
 
     [Header("IRotable interface")]
     [SerializeField] private float rotationSpeed;
     public float RotationSpeed { get => rotationSpeed; }
+    public float MinAngles { get => -360; }
+    public float MaxAngles { get => 360; }
     private bool scanMode;
     private Barcode scanningBarcode;
     public Transform targetTransform => scanner;
@@ -130,6 +133,7 @@ public class BarcodeScanerBase : MonoBehaviour, IRotable, IUpgradeable, IPointer
                 {
                     if (barcode == scanningBarcode)
                     {
+                        audioSource.Play();
                         barcode.Read(storeCheckout, scanLine.transform, accuracy);
                         break;
                     }

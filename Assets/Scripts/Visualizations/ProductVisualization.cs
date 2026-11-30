@@ -51,8 +51,16 @@ public class ProductVisualization : MonoBehaviour, IBarcodeActivable, IPickable,
         return null;
     }
 
-    public void PointerEnter() => helpMarker.enabled = true;
-    public void PointerExit() => helpMarker.enabled = false;
+    public void PointerEnter()
+    {
+        if (helpMarker != null)
+            helpMarker.enabled = true;
+    }
+    public void PointerExit()
+    {
+        if (helpMarker != null)
+            helpMarker.enabled = false;
+    }
     public IPointerResponsable ConfirmPointerEnter() => GameManager.singleton.pickedItem == null || GameManager.singleton.pickedItem == (IPickable)this ? this : null;
 
     private bool InBasket()
@@ -81,4 +89,6 @@ public class Product
         this.Name = name;
         this.Price = price;
     }
+
+    public void SetPrice(int newPrice) => Price = newPrice;
 }

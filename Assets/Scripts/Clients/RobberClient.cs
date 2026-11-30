@@ -26,9 +26,9 @@ public class RobberClient : Client
 
     public override IEnumerator FollowToPlace(Vector3 position)
     {
+        queueIndex = GameManager.singleton.FindQueueIndex(this, 100);
         if (wasInQueue)
         {
-            queueIndex = GameManager.singleton.FindQueueIndex(this, 100);
             if (queueIndex > 0 && queueIndex < 4 && Random.Range(0, queueIndex * runawayPushChanceFactor) <= runawayPushValue)
             {
                 GameManager.singleton.RemoveClient(this);
@@ -62,7 +62,7 @@ public class RobberClient : Client
     private void Update()
     {
         MoveFlag();
-        if (!inRunaway && queueIndex > 0 && queueIndex < 4 && wasInQueue)
+        if (!inRunaway && queueIndex > 0 && queueIndex < 5 && wasInQueue)
         {
             if (Random.Range(0, queueIndex * runawayChanceFactor) <= runawayValue)
                 GameManager.singleton.RemoveClient(this);

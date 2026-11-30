@@ -17,8 +17,10 @@ public class GameManager : MonoBehaviour
     public PaymentManager paymenManager;
     [SerializeField] private bool logQueue;
 
+    [SerializeField] private AudioSource[] backGroundSoundtracks;
+
     [Header("Shop parts")]
-    [SerializeField] public StoreCheckout checkout;
+    public StoreCheckout checkout;
 
     [Header("Stats")]
     [Header("Rating")]
@@ -54,6 +56,12 @@ public class GameManager : MonoBehaviour
     [SerializeField] public TextMeshProUGUI resultText;
     [SerializeField] public TextMeshProUGUI managerMessageText;
 
+    [Header("Sales menu")]
+    [SerializeField] private GameObject salesMenu;
+    [SerializeField] private GameObject salePositionPrefab;
+    [SerializeField] private Transform salePositionsList;
+    [SerializeField] private float salaryPositionsDistance;
+
     [Header("Help")]
     [SerializeField] private TextMeshProUGUI helpText;
 
@@ -87,6 +95,7 @@ public class GameManager : MonoBehaviour
         ratingBar.SetMax(rating, rating);
         currentTime = new TimeSpan(8, 0, 0);
         StartCoroutine(Clock());
+        StartCoroutine(PlaySoundtrack(UnityEngine.Random.Range(0, backGroundSoundtracks.Length)));
         StartCoroutine(FillQueueRoutine());
         AddCoins(0);
         HideHelp();
@@ -130,8 +139,8 @@ public class GameManager : MonoBehaviour
                 if (hits.Length == 0)
                 {
                     ParticleSystem ps = Instantiate(moveTargetParticles, mousePos, moveTargetParticles.transform.rotation).GetComponent<ParticleSystem>();
-                    RaycastHit2D[] planehits = Physics2D.RaycastAll(player.position, mousePos - player.position, Vector3.Distance(mousePos, player.position));
-                    foreach (RaycastHit2D h in planehits)
+                    RaycastHit2D[] planeHits = Physics2D.RaycastAll(player.position, mousePos - player.position, Vector3.Distance(mousePos, player.position));
+                    foreach (RaycastHit2D h in planeHits)
                     {
                         if (h && h.transform.CompareTag("Obstacle"))
                             return;
@@ -186,7 +195,7 @@ public class GameManager : MonoBehaviour
                 if (rotable != null)
                 {
                     float newZ = pickedItem.targetTransform.rotation.eulerAngles.z + rotable.RotationSpeed * Mouse.current.scroll.y.ReadValue();
-                    if (newZ < rotable.RotationSpeed)
+                    if (newZ < rotable.MinAngles)
                         pickedItem.targetTransform.rotation = Quaternion.Euler(0, 0, rotable.MinAngles);
                     else if (newZ > rotable.MaxAngles)
                         pickedItem.targetTransform.rotation = Quaternion.Euler(0, 0, rotable.MaxAngles);
@@ -384,6 +393,23 @@ public class GameManager : MonoBehaviour
         return result;
     }
 
+    public void SetSalesList(List<Sale> proposedSales)
+    {
+        foreach (Transform child in salePositionsList)
+            Destroy(child.gameObject);
+        salesMenu.SetActive(true);
+        int counter = 0;
+        foreach (var s in proposedSales)
+        {
+            SalePosition pos = Instantiate(salePositionPrefab, salePositionsList.transform).GetComponent<SalePosition>();
+            pos.Set(s);
+            RectTransform posRect = pos.GetComponent<RectTransform>();
+            posRect.anchoredPosition = new Vector2(0, -salaryPositionsDistance * counter);
+            counter++;
+        }
+        SetCurrentScreen(salesMenu);
+    }
+
     public void AddCoins(int coins)
     {
         this.coins += coins;
@@ -394,4 +420,13 @@ public class GameManager : MonoBehaviour
 
     public void LogHelp(string message) => helpText.text = message;
     public void HideHelp() => helpText.text = "";
+
+    private IEnumerator PlaySoundtrack(int index)
+    {
+        backGroundSoundtracks[index].Play();
+        yield return new WaitForSeconds(backGroundSoundtracks[index].clip.length + 1);
+        int next = index + UnityEngine.Random.Range(1, backGroundSoundtracks.Length);
+        if (next >= backGroundSoundtracks.Length) next -= backGroundSoundtracks.Length;
+        StartCoroutine(PlaySoundtrack(next));
+    }
 }

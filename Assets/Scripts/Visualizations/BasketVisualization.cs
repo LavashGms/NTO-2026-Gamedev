@@ -35,24 +35,36 @@ public class Basket
 {
     private Dictionary<Product, int> products = new Dictionary<Product, int>();
     public int ProductCount { get => products.Count; }
-    public int Price { get; private set; }
+    public int Price
+    {
+        get
+        {
+            int price = 0;
+            foreach (var kvp in products)
+                price += kvp.Key.Price * kvp.Value;
+            return price;
+        }
+    }
     public void AddProduct(Product product)
     {
+        if (product == null) return;
         if (products.ContainsKey(product))
             products[product] += 1;
         else
             products.Add(product, 1);
-        Price += product.Price;
     }
     public void Clear()
     {
         products.Clear();
-        Price = 0;
     }
+
+    public Basket() { }
     public Basket(int productCount)
     {
-        for (int i = 0; i < productCount; i++)
-            AddProduct(ProductsStorage.singleton.GetRandomProduct());
+        if (productCount == 0) return;
+        AddProduct(ProductsStorage.singleton.SelectRandomProduct(false));
+        for (int i = 1; i < productCount; i++)
+            AddProduct(ProductsStorage.singleton.SelectRandomProduct(true));
     }
     private List<Product> GetProducts()
     {

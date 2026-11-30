@@ -39,8 +39,11 @@ public class UpgradePosition : MonoBehaviour
 
     public void Upgrade()
     {
-        upgradeable.Upgrade();
-        UpdateInfo();
-        upgrade?.Invoke();
+        if (GameManager.singleton.coins >= upgradeable.CalculateUpgradePrice(upgradeable.CurrentLevel))
+        {
+            upgradeable.Upgrade();
+            UpdateInfo();
+            upgrade?.Invoke();
+        }
     }
 }

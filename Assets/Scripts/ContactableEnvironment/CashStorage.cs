@@ -12,6 +12,8 @@ public class CashStorage : MonoBehaviour, IPointerResponsable
     [SerializeField] private GameObject changeMenu;
     [NonSerialized] public List<CashCurrencyVisualization> thrownCurrencies = new();
     [SerializeField] private ScrollSlider storageScrollSlider;
+    [SerializeField] private AudioSource openSound;
+    [SerializeField] private AudioSource closeSound;
 
     [Header("Claimed list")]
     [SerializeField] private GameObject cashCurrencyCounterPrefab;
@@ -36,7 +38,10 @@ public class CashStorage : MonoBehaviour, IPointerResponsable
     private void OnMouseDown()
     {
         if (thrownCurrencies.Count == 0 && checkout.awaitPayment)
+        {
+            openSound.Play();
             changeMenu.SetActive(true);
+        }
         else
             GameManager.singleton.LogHelp("касса не ожидает оплаты");
     }
@@ -102,6 +107,7 @@ public class CashStorage : MonoBehaviour, IPointerResponsable
 
     public void Apply()
     {
+        closeSound.Play();
         if (settedPrice != claimedPrice - currentChange)
             SalaryManager.AddToSalaryLine(SalaryManager.SalaryLineName(SalaryManager.SalaryLine.WrongChange), -(int)(Math.Abs(claimedPrice - settedPrice - currentChange) * wrongChangeFine));
         checkout.ApplyPayment();

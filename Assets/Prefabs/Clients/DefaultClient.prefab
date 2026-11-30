@@ -255,8 +255,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DefaultClient
   speed: 1.5
   exitCoordinates: {x: -10.6, y: 0, z: 0}
-  skins: []
+  inQueue: 0
   miniBasket: {fileID: 1027993422444191837}
+  basketCapacity: 7
 --- !u!114 &8399898313442932761
 MonoBehaviour:
   m_ObjectHideFlags: 0
